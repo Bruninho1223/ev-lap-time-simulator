@@ -1,6 +1,6 @@
 """Real track-trace import — Phase 4.
 
-Reconstruction flow (same technique as the MATLAB project `fsgmatlab_v2`):
+Reconstruction flow:
 
 1. Reads lat-long points from GPX, KML or CSV (or x-y in meters from CSV).
 2. Projects to a local plane in meters (equirectangular approximation —

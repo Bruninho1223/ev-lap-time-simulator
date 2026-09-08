@@ -1,9 +1,9 @@
 {
   "_instructions": [
-    "Fill in reference lap times from OptimumLap and/or the team's MATLAB simulator (fsgmatlab_v2)",
+    "Fill in reference lap times from OptimumLap and/or another reference lap-time simulator",
     "for the SAME car and track, then set 'active' to true. The test_external_references test",
     "will then compare automatically (python -m pytest validation/test_references.py).",
-    "model: 'qss' compares against OptimumLap (same point-mass philosophy); 'transient' against real data/ChassisSim."
+    "model: 'qss' compares against a point-mass tool (e.g. OptimumLap); 'transient' against real data or a transient tool."
   ],
   "references": [
     {
@@ -14,7 +14,7 @@
       "model": "qss",
       "lap_time_s": 30.3,
       "rel_tolerance": 0.05,
-      "source": "OptimumLap v1.x / fsgmatlab_v2"
+      "source": "reference tool name + version"
     }
   ]
 }

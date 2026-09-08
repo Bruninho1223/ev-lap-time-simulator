@@ -194,10 +194,10 @@ Longitudinal: `d(dfz_long)/dt = (ΣFx·h_cg/L − dfz_long)/τ_pitch`. In QSS th
   and **feeds back into the available power limit** — a weak battery at the end of
   an endurance run makes the car slower. In QSS the battery is post-processed.
 
-The example OCV-SOC curve (20 points, 2.50–4.15 V/cell, ~3.33 V plateau) was
-transcribed from the team's validated `fsgmatlab_v2` MATLAB plot for the Molicel
-P45B cell (88s4p pack). It is the only element in the example config that comes
-from real datasheet data; every other number in `fse_example.json` is fictional.
+The example OCV-SOC curve (20 points, 2.50–4.15 V/cell, ~3.33 V plateau) is read
+off the publicly available Molicel P45B cell datasheet. The pack arrangement and
+every other battery number in `fse_example.json` are illustrative, like the rest
+of the example car.
 
 ![Molicel P45B OCV-SOC curve, PCHIP interpolation](docs/img/ocv_soc_p45b.png)
 
@@ -366,8 +366,8 @@ not do:
 ### Not validated against test data
 `validation/references.json` has the comparison framework (parametrised by JSON,
 run as a regression test) but its single entry is `"active": false` and labelled
-*"EXAMPLE - replace with your data"*. **No comparison against OptimumLap, the
-team's MATLAB simulator, or real track data has been run.** The highest-value
+*"EXAMPLE - replace with your data"*. **No comparison against OptimumLap, another
+reference lap-time tool, or real track data has been run.** The highest-value
 next step is to run one real comparison: model the same car and track in
 OptimumLap, fill `references.json`, set `"active": true`, and run
 `pytest validation/test_references.py`.

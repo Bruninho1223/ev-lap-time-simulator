@@ -6,7 +6,7 @@
 
 ## 1. Filosofia do ChassisSim (o que o torna diferente)
 
-A maioria dos lap time simulators "de entrada" (ex: OptimumLap, Clemson MATLAB Lap Sim, e o núcleo do seu próprio `fsgmatlab_v2`) usa uma abordagem **quasi-steady-state (QSS)** com modelo de **massa pontual**: em cada ponto da pista, calcula-se a aceleração máxima possível a partir de um diagrama G-G (elipse de atrito), sem considerar inércias de guinada/arfagem/rolagem nem a dinâmica da suspensão. É rápido, barato computacionalmente, e cobre ~80% do valor com ~20% do esforço — por isso é o padrão de mercado para otimização rápida de setup e comparações relativas.
+A maioria dos lap time simulators "de entrada" (ex: OptimumLap, Clemson MATLAB Lap Sim) usa uma abordagem **quasi-steady-state (QSS)** com modelo de **massa pontual**: em cada ponto da pista, calcula-se a aceleração máxima possível a partir de um diagrama G-G (elipse de atrito), sem considerar inércias de guinada/arfagem/rolagem nem a dinâmica da suspensão. É rápido, barato computacionalmente, e cobre ~80% do valor com ~20% do esforço — por isso é o padrão de mercado para otimização rápida de setup e comparações relativas.
 
 O ChassisSim se diferencia por usar um **motor de dinâmica veicular multi-corpo (multi-body) com simulação transiente**: as equações de movimento são integradas no tempo, capturando explicitamente as fases de transição (frenagem → entrada de curva → meio de curva → saída de curva → aceleração), a dinâmica de transferência de carga via molas/amortecedores reais (não instantânea), e efeitos de pitch/roll/heave. O mesmo motor numérico roda tanto o lap time simulation quanto o modo "driver-in-the-loop" (simulador interativo), garantindo consistência entre os dois.
 
@@ -84,9 +84,9 @@ O ChassisSim nasceu para motores a combustão. Para o seu FSE, substitua a curva
 - **Curva de torque × rotação do(s) motor(es) elétrico(s)** — envelope contínuo e envelope de pico (limitado termicamente/correntemente)
 - **Mapa de eficiência do motor/inversor** (torque × rpm → eficiência %)
 - **Relação de transmissão** (redução simples, típica em FSE)
-- **Arquitetura do powertrain**: motor único traseiro, motor duplo com torque vectoring, etc. — deixe isso **parametrizável**, já que o seu carro atual usa motor único traseiro mas o simulador deve ser genérico
+- **Arquitetura do powertrain**: motor único traseiro, motor duplo com torque vectoring, etc. — deixe isso **parametrizável**, para o simulador servir a qualquer configuração
 - **Frenagem regenerativa**: torque de regeneração em função da velocidade e do limite de corrente de recarga da bateria
-- **Modelo de bateria**: capacidade (Ah), tensão nominal, resistência interna, curva **OCV-SOC** (você já validou uma curva assim com interpolação `pchip` para o pack P45B — reaproveitável), limites de corrente de descarga/carga, limites térmicos
+- **Modelo de bateria**: capacidade (Ah), tensão nominal, resistência interna, curva **OCV-SOC** (interpolação `pchip` a partir dos pontos do datasheet da célula), limites de corrente de descarga/carga, limites térmicos
 - **Diferencial** (se aplicável — tipo, pré-carga)
 
 ### 2.7 Freios
@@ -105,7 +105,7 @@ O ChassisSim nasceu para motores a combustão. Para o seu FSE, substitua a curva
 - **Perfil de elevação e bumps** (superfície) — necessário apenas se você implementar a dinâmica vertical (heave/pitch) de alta-fidelidade
 - **Largura da pista** — necessária se quiser otimizar a trajetória (racing line) em vez de assumir a linha central
 - **Formas de gerar a pista**:
-  1. Importação de dados reais de GPS/IMU de telemetria, com reconstrução de curvatura via processamento de sinal (derivada do heading em relação à distância, suavizada — você já usa filtro Savitzky-Golay no projeto MATLAB, reaproveitável aqui)
+  1. Importação de dados reais de GPS/IMU de telemetria, com reconstrução de curvatura via processamento de sinal (derivada do heading em relação à distância, suavizada com filtro Savitzky-Golay)
   2. Definição manual segmento a segmento (retas + curvas de raio constante + transições tipo clotoide)
   3. Importação de arquivos de traçado (GPX/KML) de apps de mapeamento
 

@@ -105,7 +105,7 @@ units.** Fields starting with `_` are comments and are ignored.
 | `suspension` | `zeta_roll`, `tau_pitch` | –, s | parametric damping (fallback) |
 | `damper_front/rear` | `c_ls/hs_bump`, `c_ls/hs_rebound` | N·s/m | 4-region curve AT the damper |
 | `damper_front/rear` | `bypass_bump/rebound` | m/s | LS→HS transition speed |
-| `battery` | `n_series`, `n_parallel` | – | pack architecture (88s4p) |
+| `battery` | `n_series`, `n_parallel` | – | pack architecture (cells in series / parallel) |
 | `battery` | `capacity_cell_ah`, `r_cell_ohm` | Ah, Ω | cell |
 | `battery` | `ocv_soc`, `ocv_v` | –, V | cell OCV-SOC curve (pchip) |
 | `battery` | `max_discharge/charge_current` | A | pack current limits |
@@ -184,7 +184,7 @@ has mu_x = mu_y, no aero and no power limit — not our case.
 
 ## 9. Validation against other software
 
-1. Model the SAME car/track in OptimumLap (or run `fsgmatlab_v2`).
+1. Model the SAME car/track in OptimumLap (or another reference lap-time tool).
 2. Note the lap time and fill in `validation/references.json`
    (set `"active": true` on the entry to activate it).
 3. `python -m pytest validation/test_references.py -v`

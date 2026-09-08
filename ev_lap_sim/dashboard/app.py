@@ -8,8 +8,7 @@ and open http://127.0.0.1:8050 in a browser.
 
 Two laps (A cyan, B magenta) can be simulated with independent car/track/
 model and compared: speed, delta time, G-G, track map and powertrain/battery
-channels. Style: dark background + neon palette, consistent with the MATLAB
-dashboards from the fsgmatlab_v2 project.
+channels. Style: dark background + neon palette.
 """
 
 from __future__ import annotations

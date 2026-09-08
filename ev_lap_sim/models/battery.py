@@ -7,8 +7,7 @@ First-order equivalent-circuit model (OCV + internal resistance):
 
 The CELL OCV-SOC curve is interpolated with PCHIP (scipy.interpolate.
 PchipInterpolator — same algorithm as MATLAB's `pchip`, monotonic and without
-overshoot), consistent with the flow already validated in the `fsgmatlab_v2`
-project.
+overshoot, so it never produces a physically impossible voltage).
 
 Conventions:
     SOC as a fraction [0..1]; PACK current in A (discharge positive).

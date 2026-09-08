@@ -36,8 +36,8 @@ def test_ocv_curve_monotonic(car):
     soc = np.linspace(0.0, 1.0, 500)
     ocv = np.array([batt.ocv_pack(s) for s in soc])
     assert np.all(np.diff(ocv) >= 0.0)
-    assert ocv[0] == pytest.approx(2.50 * 88, rel=1e-6)
-    assert ocv[-1] == pytest.approx(4.15 * 88, rel=1e-6)
+    assert ocv[0] == pytest.approx(2.50 * batt.n_series, rel=1e-6)
+    assert ocv[-1] == pytest.approx(4.15 * batt.n_series, rel=1e-6)
 
 
 def test_soc_decreases_and_plausible(qss_lap, transient_lap):
@@ -45,7 +45,7 @@ def test_soc_decreases_and_plausible(qss_lap, transient_lap):
         df = res.telemetry
         soc_start, soc_end = df["soc"].iloc[0], df["soc"].iloc[-1]
         assert soc_end < soc_start
-        # 1 autocross lap cannot drain more than ~10% of a ~5.6 kWh pack
+        # 1 autocross lap cannot drain more than ~10% of a full FSAE-size pack
         assert soc_start - soc_end < 0.10
         assert soc_end > 0.0
 

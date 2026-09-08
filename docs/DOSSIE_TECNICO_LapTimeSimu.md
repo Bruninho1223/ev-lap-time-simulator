@@ -691,36 +691,23 @@ integra a 1), dashboard (todas as figuras constroem).
 **Nível 4 — ordem de grandeza** (`test_against_known_laptimes.py`): skidpad entre 4,0 e 6,5 s,
 autocross entre 30 e 65 s, energia entre 0,02 e 0,5 kWh.
 
-### 10.2 ⚠️ O que NÃO existe: validação externa. Não afirme que existe.
-
-**Sobre o OptimumLap — verifiquei especificamente porque você perguntou:**
+### 10.2 ⚠️ O que NÃO existe: validação externa.
 
 Existe **infraestrutura** para a comparação, mas **nenhuma comparação foi feita**.
-`validation/references.json` contém:
-
-```json
-{ "active": false,
-  "description": "EXAMPLE - replace with your data and activate",
-  "car": "examples/car_configs/fse_example.json",
-  "track": "examples/track_configs/autocross_fsae.json",
-  "model": "qss", "lap_time_s": 30.3, "rel_tolerance": 0.05,
-  "source": "OptimumLap v1.x / fsgmatlab_v2" }
-```
-
-`"active": false`, `"description"` diz literalmente "EXAMPLE - replace with your data", e o
-teste `test_external_references` **pula** ("no active reference"). Os 30,3 s são um valor de
+`validation/references.json` contém uma entrada de exemplo com `"active": false` e
+`"description": "EXAMPLE - replace with your data and activate"`. O teste
+`test_external_references` **pula** ("no active reference"). Os 30,3 s ali são um valor de
 exemplo, não um resultado de OptimumLap.
 
 **Portanto:**
 - ❌ **Não há correlação com dados de pista reais.**
-- ❌ **Não há comparação executada contra o OptimumLap.**
-- ❌ **Não há comparação executada contra o `fsgmatlab_v2` da equipe.**
+- ❌ **Não há comparação executada contra o OptimumLap** nem contra qualquer outro simulador
+  de referência.
 - ✅ Há o *framework* de comparação, parametrizado, pronto para receber os dados.
-- ✅ Há **um** elemento vindo de dado real: a curva **OCV-SOC da célula Molicel P45B**,
-  transcrita dos pontos de datasheet a partir do projeto MATLAB `fsgmatlab_v2` (20 pontos,
-  2,50–4,15 V/célula, platô em ~3,33 V, interpolação pchip). A imagem
-  `docs/img/ocv_soc_p45b.png` é o gráfico MATLAB dessa curva
-  ("Courbe OCV-SOC — Cellule P45B (Datasheet)"), o que confirma a proveniência.
+- ✅ A curva **OCV-SOC** do `fse_example.json` é lida do datasheet público da célula
+  **Molicel P45B** (20 pontos, 2,50–4,15 V/célula, platô em ~3,33 V, interpolação pchip);
+  `docs/img/ocv_soc_p45b.png` é o gráfico dessa curva. O arranjo do pack e os demais
+  números da bateria são ilustrativos, como o resto do carro de exemplo.
 - ⚠️ O carro `fse_example.json` declara no próprio comentário: *"FICTIONAL EXAMPLE of an FSAE
   electric car — plausible values, NOT real data from any team."* Ou seja: **os resultados que
   o simulador produz hoje não são de um carro real.**
@@ -731,8 +718,8 @@ Verificação = o código resolve corretamente as equações escritas: 44 testes
 Validação = o modelo corresponder à realidade: ainda não feita. O framework de comparação com
 referência externa está no código, parametrizado por JSON, mas não preenchido.
 
-**Próximo passo de maior retorno:** rodar UMA comparação real. Pegar os parâmetros do carro
-real da equipe, rodar no OptimumLap e no QSS na mesma pista, preencher `references.json`,
+**Próximo passo de maior retorno:** rodar UMA comparação real. Modelar o mesmo carro e a mesma
+pista no OptimumLap (ou outra ferramenta de referência) e no QSS, preencher `references.json`,
 ativar, e rodar o teste. Isso transforma um "não validado" em "correlacionado com ferramenta
 de referência com desvio de X %".
 
@@ -939,7 +926,7 @@ banco de 7 postes.
 | Viés no fechamento do momento de transferência lateral | **−2,57 %** | medição |
 | Velocidade máxima (limite de rpm) | 147,4 km/h | cálculo |
 | Limite de potência | 80 kW (regulamento FS) | config |
-| Pack de bateria | 88s4p, célula P45B, 4,5 Ah, curva OCV-SOC PCHIP de 20 pontos | config |
+| Bateria (exemplo) | célula Molicel P45B (~4,5 Ah, datasheet), curva OCV-SOC PCHIP de 20 pontos; arranjo do pack ilustrativo | config |
 
 ---
 

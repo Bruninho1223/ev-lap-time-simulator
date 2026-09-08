@@ -73,8 +73,8 @@
     "max_force": 6500.0
   },
   "battery": {
-    "_comment": "P45B 88s4p pack (22s x 4 segments). OCV-SOC curve transcribed from fsgmatlab_v2 (datasheet points, pchip interpolation). Project operating V_min is 2.8 V/cell; 2.5 V is the absolute BMS limit used for the power cutoff. r_cell and current limits are still example values.",
-    "n_series": 88,
+    "_comment": "Illustrative accumulator, like the rest of this fictional car. Cell: Molicel P45B (public datasheet: ~4.5 Ah, 2.5-4.2 V window); the ocv_v points below are read off that datasheet's OCV-SOC curve and interpolated with pchip. The pack arrangement (n_series/n_parallel), r_cell_ohm and the current limits are example values. v_cell_min = 2.5 V is the absolute cutoff the model uses.",
+    "n_series": 90,
     "n_parallel": 4,
     "capacity_cell_ah": 4.5,
     "r_cell_ohm": 0.012,
