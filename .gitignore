@@ -26,3 +26,6 @@ Thumbs.db
 # --- Loose phone-photo screenshots in the repo root ---
 WhatsApp Image*
 
+# --- Local-only working notes (not part of the project) ---
+_private/
+

@@ -1,13 +1,14 @@
-# Dossiê Técnico — EV Lap Time Simulator (`LapTimeSimu`)
+# Análise Técnica — EV Lap Time Simulator (`LapTimeSimu`)
 
-**Preparado para:** Bruno Marchandeau Cavalcanti Ribeiro
-**Objetivo:** dominar o próprio código antes de entrevistas de estágio em motorsport
-**Base:** leitura integral do código-fonte + execução real do simulador e da suíte de testes
-**Data da análise:** 07/09/2026
+Documentação de engenharia do simulador: os três modelos grau a grau de liberdade, o
+modelo de pneu, a transferência de carga, o método numérico e os estudos de convergência,
+a estratégia de verificação, e o registro de bugs encontrados por auditoria do código.
 
-> **Regra deste documento:** tudo aqui foi verificado no código ou medido rodando o código.
-> Onde algo é ambíguo, está escrito "AMBÍGUO". Onde há bug ou inconsistência física, está
-> marcado com ⚠️. Nada foi inventado.
+**Base:** leitura integral do código-fonte + execução do simulador e da suíte de testes.
+**Data da análise:** 07/09/2026.
+
+> **Convenção:** tudo aqui foi verificado no código ou medido rodando o código. Onde algo é
+> ambíguo, está escrito "AMBÍGUO". Onde há bug ou inconsistência física, está marcado com ⚠️.
 
 > **NOTA (2026-09-08) — este dossiê precede correções.** Depois desta análise, três itens
 > aqui apontados foram corrigidos no código: **B4** (viés de −2,57% no fechamento do momento
@@ -21,10 +22,9 @@
 
 ---
 
-## 0. Sumário executivo — o que você realmente tem
+## 0. Sumário executivo — o que o repositório contém
 
-Três modelos coexistem no repositório, e **não são o que você lembrava**. A correção mais
-importante deste dossiê:
+Três modelos coexistem no repositório:
 
 | # | Modelo | Arquivo | GDL reais | Acoplado ao lap time? |
 |---|--------|---------|-----------|----------------------|
@@ -32,19 +32,18 @@ importante deste dossiê:
 | 2 | **Transiente planar + rolagem** | `physics/solver.py` | 4 GDL dinâmicos (long., lat., guinada, rolagem) | Sim — modo `--model transient` |
 | 3 | **Vertical 7 GDL / banco 7 postes** | `physics/vertical.py` | 7 GDL (heave, pitch, roll + 4 massas não-suspensas) | **NÃO** — ferramenta separada |
 
-**Você não tem "um modelo de 3 ou 5 GDL e um upgrade para 7 GDL".** Você tem um modelo
-planar transiente que o código chama de "3-DOF" (long., lat., guinada) mas que na verdade
-integra **4 GDL dinâmicos** porque a rolagem também é um estado dinâmico (φ, φ̇), e um modelo
-vertical de 7 GDL **completamente desacoplado**, que só é excitado por um banco de 7 postes
-virtual — nunca pela pista durante uma volta.
+Não é "um modelo de 3 ou 5 GDL e um upgrade para 7 GDL". É um modelo planar transiente que
+o código chama de "3-DOF" (long., lat., guinada) mas que na verdade integra **4 GDL
+dinâmicos** porque a rolagem também é um estado dinâmico (φ, φ̇), mais um modelo vertical de
+7 GDL **completamente desacoplado**, que só é excitado por um banco de 7 postes virtual —
+nunca pela pista durante uma volta.
 
-Se um engenheiro perguntar "seu simulador tem 7 graus de liberdade?", a resposta correta e
-honesta é: *"Tenho um plant vertical de 7 GDL implementado e validado, mas ele roda como
-banco de 7 postes offline. O solver de volta usa 4 GDL dinâmicos. Acoplar os dois é o
-próximo passo, e o gargalo não é o modelo — é que a minha pista não tem perfil de elevação
-nem de irregularidades."* Isso soa muito melhor do que uma resposta vaga.
+Formulação precisa: há um plant vertical de 7 GDL implementado e verificado, rodando como
+banco de 7 postes offline; o solver de volta usa 4 GDL dinâmicos. Acoplar os dois é o
+próximo passo, e o gargalo é de dados (a pista não tem perfil de elevação nem de
+irregularidades), não de modelo.
 
-**Números medidos por mim, rodando o código (carro `fse_example`, pista `autocross_fsae`, 573 m):**
+**Números medidos rodando o código (carro `fse_example`, pista `autocross_fsae`, 573 m):**
 
 | Métrica | QSS | Transiente |
 |---|---|---|
@@ -104,21 +103,16 @@ LapTimeSimu/
 
 **Padrão arquitetural:** separação limpa entre *parâmetros* (`models/`, dataclasses imutáveis),
 *física* (`physics/`, funções puras que recebem `Vehicle` + estado), *E/S* (`io/`) e
-*aplicações* (`tools/`, `dashboard/`, `run.py`). É uma arquitetura defensável em entrevista:
+*aplicações* (`tools/`, `dashboard/`, `run.py`). A separação tem consequência prática:
 a imutabilidade dos dataclasses (`frozen=True`) permite `dataclasses.replace()` para varreduras
 de setup sem efeitos colaterais — e existe um teste que verifica exatamente isso
 (`test_set_nested_param`: o veículo original não é alterado).
 
-### ⚠️ Versionamento: NÃO existe repositório git
+### Versionamento
 
-Há um `.gitignore` bem escrito (`__pycache__/`, `*.pyc`, `.pytest_cache/`, `output/`,
-`*.egg-info/`, `build/`, `dist/`) mas **nenhum diretório `.git`**. O projeto nunca foi
-inicializado sob controle de versão.
-
-**Ação recomendada antes de qualquer entrevista:** `git init`, um commit inicial, e subir num
-GitHub privado ou público. Recrutadores de motorsport pedem link de repositório com muita
-frequência, e "tenho o código mas não está versionado" é uma resposta ruim para uma vaga de
-engenharia de simulação, onde controle de versão é higiene básica.
+Na data desta análise o projeto não estava sob controle de versão (havia um `.gitignore`
+adequado, mas nenhum diretório `.git`). Foi inicializado como repositório git em 2026-09-08
+e publicado no GitHub; as correções descritas na nota do topo estão em commits separados.
 
 ---
 
@@ -341,9 +335,8 @@ QSS 30,667 s → transiente 32,466 s = **+5,9 %** no autocross; no skidpad, 4,60
 (+7,3 %). O README afirma "tipicamente 3–8 % mais lento" — confirmado.
 
 **Esses ~6 % são exatamente o custo da transferência de carga + sensibilidade de carga + fases
-de transição.** É uma frase que se defende bem numa entrevista, porque é o resultado de um
-experimento controlado dentro do seu próprio código: mesmo carro, mesma pista, mesmo pneu,
-mesmo envelope de powertrain — só muda a física do chassi.
+de transição.** É um experimento controlado dentro do próprio código: mesmo carro, mesma
+pista, mesmo pneu, mesmo envelope de powertrain — só muda a física do chassi.
 
 ---
 
@@ -376,8 +369,8 @@ Amortecimento de rolagem: se houver amortecedores definidos, usa os coeficientes
 - `K_φ` total = 41 313 Nm/rad
 - Distribuição de rigidez de rolagem dianteira = **53,7 %** vs. distribuição de peso dianteira
   de **47 %** → setup deliberadamente **subesterçante** (o dianteiro absorve mais transferência
-  do que sua parcela de peso). Boa munição de entrevista: você sabe *por que* o carro exemplo
-  é subesterçante.
+  do que sua parcela de peso). Ou seja: dá para explicar *por que* o carro exemplo é
+  subesterçante.
 - Gradiente de rolagem = **0,82 °/g** (faixa típica FSAE 0,5–1,5 °/g ✓).
 
 ### ⚠️ 5.2 Erro sistemático de −2,57 % no fechamento do momento
@@ -401,11 +394,11 @@ h_s = (300·0,28 − 42·0,2286)/258 = **0,2884 m**, não 0,28 m.
 que o torna levemente **otimista** em aderência. O teste `test_lateral_transfer_steady_state`
 aceita 10 % de erro, então ele passa e o problema fica escondido.
 
-**Não corrija sem pensar** — a correção é trocar `vehicle.cg_height` por uma `sprung_cg_height`
-derivada, mas isso muda `_steady_state_roll`, `_derivatives` e os tempos de volta de referência.
-Trate como item de backlog consciente, não como bug urgente. **Se um entrevistador te perguntar
-sobre validação, mencionar que você conhece um viés sistemático de −2,6 % no seu próprio modelo
-é um sinal muito forte de maturidade.**
+**Status (2026-09-08): corrigido.** A correção foi trocar `vehicle.cg_height` por uma
+`sprung_cg_height` derivada dos parâmetros (`massa·h_cg = m_s·h_s + m_u·h_u`), aplicada em
+`_steady_state_roll`, `_derivatives` e na condição inicial. O fechamento passou a ser exato
+(< 0,5 %), travado por `test_lateral_transfer_moment_closure`. Efeito no autocross transiente:
+32,466 → 32,492 s; QSS inalterado. Ver "Audit history" no `README.md`.
 
 ### 5.3 Longitudinal
 
@@ -452,12 +445,11 @@ a downforce entre os eixos em `axle_static_loads`. Não há aeromap.
 | Momento de arfagem do arrasto | Arrasto aplicado no CG, sem braço | Efeito de 2ª ordem em FSAE (velocidades baixas) |
 | ρ variável (altitude/temperatura) | Frankfurt vs. Nevers muda ~3 % | Trivial de adicionar; ainda não foi |
 
-Como você foi **chefe do departamento de Aerodinâmica** na Formula Student, esta é a seção onde
-você vai ser mais cutucado. A resposta forte é: *"o modelo aero é deliberadamente o mais simples
-possível — ClA e CdA constantes — porque o solver de volta não tem os GDL verticais que
-alimentariam um aeromap. Adicionar um mapa de ride height sem ter heave e pitch como estados
-seria fisicamente incoerente. A sequência correta de desenvolvimento é: primeiro acoplar o
-modelo vertical de 7 GDL que já tenho ao solver de volta, e só então o aeromap tem sentido."*
+Justificativa da escolha: o modelo aero é deliberadamente o mais simples possível — ClA e CdA
+constantes — porque o solver de volta não tem os GDL verticais que alimentariam um aeromap.
+Adicionar um mapa de ride height sem ter heave e pitch como estados seria fisicamente
+incoerente. A sequência correta de desenvolvimento é acoplar primeiro o modelo vertical de
+7 GDL ao solver de volta, e só então o aeromap passa a fazer sentido.
 
 Existe um teste que verifica o efeito aero corretamente
 (`test_downforce_increases_cornering_speed`: com ClA=3,5 o carro é mais rápido num círculo de
@@ -479,7 +471,7 @@ Existe um teste que verifica o efeito aero corretamente
   ao longo da volta, não um envelope teórico. É um gráfico de *uso* de aderência: a borda da
   nuvem é o limite atingido; os buracos são aderência não usada.
 
-Formulação correta em entrevista: *"eu não pré-computo uma superfície g-g; eu aplico a restrição
+Dito de outro modo: não se pré-computa uma superfície g-g; aplica-se a restrição
 de elipse de atrito localmente em cada ponto e ploto o g-g realizado como diagnóstico. A
 diferença é que o ChassisSim gera o envelope como tabela e interpola — o que é mais rápido para
 otimização, mas exige que o envelope seja independente do estado. Aplicar localmente me deixa
@@ -727,29 +719,26 @@ exemplo, não um resultado de OptimumLap.
 - ✅ Há **um** elemento vindo de dado real: a curva **OCV-SOC da célula Molicel P45B**,
   transcrita dos pontos de datasheet a partir do projeto MATLAB `fsgmatlab_v2` (20 pontos,
   2,50–4,15 V/célula, platô em ~3,33 V, interpolação pchip). A imagem
-  `Captura de tela 2026-07-26 234633.png` na raiz do projeto é o gráfico MATLAB dessa curva
+  `docs/img/ocv_soc_p45b.png` é o gráfico MATLAB dessa curva
   ("Courbe OCV-SOC — Cellule P45B (Datasheet)"), o que confirma a proveniência.
 - ⚠️ O carro `fse_example.json` declara no próprio comentário: *"FICTIONAL EXAMPLE of an FSAE
   electric car — plausible values, NOT real data from any team."* Ou seja: **os resultados que
-  o simulador produz hoje não são do seu carro real.**
+  o simulador produz hoje não são de um carro real.**
 
-**Isto é o item de maior risco em entrevista.** Se você disser "validei contra o OptimumLap" e
-o entrevistador pedir os números, não há números. A postura correta — e que na verdade impressiona —
-é: *"Verifiquei o código contra soluções analíticas fechadas e invariantes físicas: 44 testes
-automatizados, incluindo skidpad contra v=√(μgR) com 1 % de tolerância e convergência de malha.
-Validação contra dados externos ainda não fiz: o framework de comparação está no código,
-parametrizado, mas eu não tinha os dados do OptimumLap e do carro real no mesmo formato.
-Sei distinguir verificação de validação, e este projeto está verificado, não validado."*
+**Verificação e validação são coisas diferentes, e este projeto tem só a primeira.**
+Verificação = o código resolve corretamente as equações escritas: 44 testes automatizados
+(hoje 48), incluindo skidpad contra v=√(μgR) com 1 % de tolerância e convergência de malha.
+Validação = o modelo corresponder à realidade: ainda não feita. O framework de comparação com
+referência externa está no código, parametrizado por JSON, mas não preenchido.
 
-**Ação de alto retorno antes de aplicar às vagas:** rodar UMA comparação real. Pegue os
-parâmetros do carro da sua equipe, rode no OptimumLap e no seu QSS na mesma pista, preencha
-`references.json`, ative, e rode o teste. Isso transforma um "não validado" em "correlacionado
-com ferramenta de referência com desvio de X %" — e aí sim a palavra-chave
-*simulation-test correlation* passa a ser honesta no CV.
+**Próximo passo de maior retorno:** rodar UMA comparação real. Pegar os parâmetros do carro
+real da equipe, rodar no OptimumLap e no QSS na mesma pista, preencher `references.json`,
+ativar, e rodar o teste. Isso transforma um "não validado" em "correlacionado com ferramenta
+de referência com desvio de X %".
 
 ---
 
-## 11. ⚠️ Bugs, inconsistências e observações — encontre você, não o entrevistador
+## 11. ⚠️ Bugs, inconsistências e observações
 
 Ordenados por impacto. **Nada foi corrigido**, conforme sua instrução.
 
@@ -843,8 +832,8 @@ significa que varrer `brake_balance_front` no QSS não muda nada além do regen.
 ### B11 — `openpyxl` não declarado nas dependências
 
 `output/vehicle_dynamics_parameters_3dof.py` importa `openpyxl`, ausente de `requirements.txt` e
-`pyproject.toml`. Esse script gera a planilha de parâmetros de dinâmica veicular para a equipe
-preencher — bom artefato de trabalho em equipe, aliás, vale mencionar em entrevista.
+`pyproject.toml`. Esse script gera a planilha de parâmetros de dinâmica veicular para a
+equipe preencher.
 
 ### B12 — `Track.width` nunca é usado pela física
 
@@ -859,180 +848,9 @@ banco de 7 postes.
 
 ---
 
-## 12. Perguntas prováveis de entrevista — e as respostas certas para ESTE código
+## 12. Limitações e roteiro de desenvolvimento
 
-### Sobre modelagem
-
-**Q: "Quantos graus de liberdade tem seu simulador?"**
-> Depende de qual dos três modelos. O QSS de massa pontual tem zero GDL dinâmicos — é uma
-> solução algébrica com restrição de elipse de atrito. O solver transiente tem 4 GDL dinâmicos:
-> longitudinal, lateral, guinada e rolagem, mais três estados cinemáticos de Frenet e um estado
-> de atraso para a transferência longitudinal — 9 estados no total. E tenho um modelo vertical
-> separado de 7 GDL — heave, pitch, roll e as 4 massas não-suspensas — mas ele hoje roda como
-> banco de 7 postes virtual, desacoplado do solver de volta.
-
-**Q: "Por que dois modelos em vez de um só bom?"**
-> Porque eles respondem perguntas diferentes e o custo é uma ordem de grandeza. O QSS roda em
-> ~1 s e é insensível a setup de suspensão — é a ferramenta certa para varrer massa, potência,
-> ClA, relação de transmissão, e para comparar conceitos. O transiente roda em ~8 s e é a única
-> ferramenta que responde "esta barra estabilizadora me deixa mais rápido?". Fiz a varredura:
-> `arb_front` de 0 a 16 000 Nm/rad dá 32,603 / 32,466 / 32,529 s no transiente, e exatamente o
-> mesmo tempo no QSS. Ou seja: usar QSS para trabalho de setup seria enganoso, e usar o
-> transiente para varreduras grandes seria desperdício.
-
-**Q: "Seu modelo é quasi-steady-state ou transiente?"**
-> Tenho os dois e a diferença entre eles é medida: 30,667 s contra 32,466 s no meu autocross de
-> 573 m, cerca de 6 %. Esses 6 % são o custo da transferência de carga com sensibilidade de
-> carga mais as fases de transição, que o QSS não vê. No skidpad, onde o regime é praticamente
-> permanente, a diferença cai — 4,606 contra 4,942 s.
-
-**Q: "O que seu modelo NÃO captura?"** *(pergunta favorita — responda rápido e sem defensiva)*
-> Três coisas grandes. Primeira: **comprimento de relaxação do pneu**. A força lateral aparece
-> instantaneamente com o ângulo de escorregamento, então em manobras de alta frequência —
-> slalom, chicane — o modelo é otimista. Tenho a inércia de guinada certa, mas não a dinâmica
-> de construção de força no pneu. Segunda: **não há racing line**. O piloto virtual segue a
-> linha central, com desvio máximo de 0,71 m, então ele não corta ápice — o que sozinho vale
-> segundos. Terceira: **não há dinâmica vertical acoplada** — sem heave, sem pitch como GDL,
-> sem perfil de irregularidades da pista. Além disso: sem slip ratio, sem diferencial, sem
-> modelo térmico de pneu ou bateria.
-
-**Q: "Como você trata a fase de mudança rápida de direção, tipo um slalom?"**
-> Parcialmente. Tenho inércia de guinada `Izz`, então a resposta de guinada tem constante de
-> tempo real, e tenho a rolagem como oscilador de 2ª ordem, então a transferência de carga
-> elástica é atrasada — os dois efeitos que dominam a transição direita-esquerda. O que falta
-> é o comprimento de relaxação do pneu: a força lateral responde instantaneamente ao ângulo de
-> escorregamento. Então eu capturo a inércia do chassi mas não o atraso do pneu, e sei que isso
-> me deixa otimista nessa manobra específica.
-
-### Sobre pneus
-
-**Q: "Que modelo de pneu você usa?"**
-> Magic Formula lateral simplificada de três parâmetros — B, C, E — com o pico D dado por
-> mu(Fz)·Fz, onde mu tem sensibilidade de carga linear. Com meus valores padrão, o pico de
-> força lateral fica em 6,2° de ângulo de escorregamento e a rigidez de curva é B·C·D. O
-> longitudinal é só o círculo de atrito com sensibilidade de carga — não tenho curva de slip
-> ratio. O combinado é elipse de atrito, não Magic Formula combinada.
-
-**Q: "De onde vêm seus coeficientes de pneu?"**
-> São valores padrão típicos de slick FSAE, escritos à mão. Não foram ajustados a dados TTC.
-> Isso está documentado no próprio código. A estrutura B/C/E é o ponto de entrada direto para
-> dados de bancada — trocar os três números e a curva vira a do pneu real, sem tocar em mais
-> nada. É deliberado: eu preferi uma estrutura honesta e vazia a fingir precisão com 20
-> coeficientes inventados.
-
-**Q: "O que é sensibilidade de carga e por que ela importa no seu modelo?"**
-> É a queda do coeficiente de atrito com o aumento da carga vertical — no meu modelo,
-> mu = mu_nom·(1 − 0,08·(Fz − Fz_ref)/Fz_ref) por pneu. Ela importa porque é o mecanismo pelo
-> qual a transferência de carga custa tempo: o pneu externo ganha carga mas perde mu, e não
-> compensa a perda do interno. Sem sensibilidade de carga, transferir carga seria de graça e
-> barras estabilizadoras não teriam efeito nenhum no tempo de volta.
-
-### Sobre método numérico
-
-**Q: "Como você resolve a velocidade ao longo da trajetória?"**
-> Algoritmo clássico de três passagens no domínio da distância. Primeiro o limite de curva em
-> cada ponto, por ponto fixo com relaxação de 0,5 — precisa ser iterativo porque a downforce
-> depende de v e a aderência depende da carga. Depois uma passagem para frente a partir dos
-> ápices, integrando v² = v₀² + 2·(F/m)·ds, que é exato para força constante no intervalo.
-> Depois uma passagem para trás com a força de frenagem. O perfil final é o mínimo ponto a ponto.
-
-**Q: "Como você trata os ápices?"**
-> Não detecto ápices explicitamente. As passagens começam no mínimo global do limite de curva —
-> que é garantidamente um ápice — e dão duas voltas em pista fechada para garantir periodicidade
-> da condição inicial. Os outros ápices se resolvem sozinhos no mínimo ponto a ponto: cada
-> mínimo local do limite de curva vence a comparação e vira condição inicial das duas passagens
-> que passam por ele.
-
-**Q: "Você verificou convergência?"**
-> Sim, nas duas dimensões. Malha espacial no QSS: ds de 1,0 a 0,1 m muda o tempo de volta de
-> 30,731 para 30,609 s, 0,4 %, monotônico. Tem um teste automatizado que falha se passar de 1 %.
-> Passo temporal no transiente: dt de 2 ms a 0,5 ms muda o tempo em 0,8 milissegundo, 0,0025 % —
-> o RK4 está bem folgado a 1 ms.
-
-**Q: "Por que RK4 de passo fixo e não um integrador adaptativo?"**
-> Porque as entradas do piloto são descontínuas — a troca entre acelerador e freio é um degrau.
-> Um integrador adaptativo com controle de erro colapsaria o passo em cada descontinuidade, o
-> que custa muito tempo e não melhora a física, porque a descontinuidade é real, não numérica.
-> Passo fixo me dá custo determinístico e robustez. E eu verifiquei que o erro de discretização
-> é desprezível no passo que uso.
-
-### Sobre aerodinâmica (esperada, dado seu histórico)
-
-**Q: "Como o modelo aero está implementado e por que tão simples?"**
-> ClA e CdA constantes, downforce e arrasto proporcionais a v², balanço aero dianteiro como
-> constante. É deliberadamente o mais simples possível, porque o solver de volta não tem os
-> graus de liberdade que alimentariam um aeromap: sem heave e sem pitch como estados, um mapa
-> de ride height não teria entrada. Colocar um aeromap num modelo sem dinâmica vertical seria
-> precisão falsa. A sequência correta de desenvolvimento é acoplar primeiro o modelo vertical
-> de 7 GDL que eu já tenho implementado, e só depois o aeromap passa a fazer sentido.
-
-### Sobre validação (a mais perigosa — treine esta)
-
-**Q: "Você validou seu simulador?"**
-> Vou ser preciso na distinção: **verifiquei**, não **validei**. Verificação é o código resolver
-> corretamente as equações que eu escrevi — isso eu tenho: 44 testes automatizados, incluindo
-> benchmarks analíticos fechados, como skidpad contra v = √(μgR) com 1 % de tolerância, e
-> convergência de malha e de passo de tempo. Validação é o modelo corresponder à realidade —
-> isso eu ainda não tenho. O framework de comparação com referência externa está no código,
-> parametrizado por JSON, mas não está preenchido: eu não tinha o carro real e o OptimumLap no
-> mesmo conjunto de parâmetros. É o próximo passo e sei exatamente como fazer.
-
-**Q: "Como você compararia com o OptimumLap?"**
-> O QSS é diretamente comparável — mesma filosofia de massa pontual com envelope de aderência —
-> então esperaria concordância dentro de poucos por cento, e qualquer discrepância maior
-> apontaria diferença de parâmetro, não de física. O transiente não é comparável com
-> OptimumLap por construção; ele só faz sentido comparar contra dados reais de pista ou contra
-> uma ferramenta transiente. Já deixei essa distinção codificada: o arquivo de referências tem
-> um campo `model` justamente para separar as duas comparações.
-
-**Q: "Que erros você conhece no seu próprio modelo?"**
-> Vários, e conhecer é parte do trabalho. O mais interessante: o fechamento do momento de
-> transferência de carga lateral tem viés sistemático de −2,57 %, constante em todo o range de
-> aceleração lateral. Rastreei a causa: uso a altura do CG total como braço da massa suspensa,
-> quando o correto seria a altura do CG da massa suspensa — que para o meu carro dá 0,2884 m em
-> vez de 0,28 m. O efeito é subestimar a transferência, o que torna o modelo levemente otimista
-> em aderência. Não corrigi ainda porque muda todos os tempos de referência e eu quero fazer a
-> correção junto com o refactor do modelo vertical.
-
-### Sobre o powertrain elétrico (diferencial do seu projeto)
-
-**Q: "O que muda num lap time simulator para carro elétrico?"**
-> Três coisas concretas no meu código. Primeira: o limite não é curva de torque de motor a
-> combustão com marchas, é envelope torque×rpm com transmissão de relação única mais um teto de
-> potência **elétrica** — 80 kW pelo regulamento Formula Student — aplicado como
-> P_mecânica = P_elétrica·η. Segunda: **frenagem regenerativa**, limitada pelo mínimo entre o
-> envelope de torque de regen, a parcela de frenagem no eixo motriz, e a potência de recarga que
-> a bateria aceita. Terceira: **modelo de bateria com realimentação** — circuito equivalente
-> OCV(SOC) mais resistência interna, com a curva OCV-SOC da célula interpolada por PCHIP. No
-> solver transiente o SOC é integrado dentro do laço e realimenta o limite de potência
-> disponível: bateria fraca no fim do Endurance = carro mais lento. Isso não existe em
-> simulador de carro a combustão.
-
-**Q: "De onde vem a curva OCV-SOC?"**
-> Do datasheet da célula Molicel P45B, 20 pontos entre 2,50 e 4,15 V por célula com platô em
-> ~3,33 V, transcrita do projeto MATLAB da minha equipe onde ela já tinha sido levantada e
-> conferida. Interpolo com PCHIP, não spline cúbica, porque PCHIP é monotônica e não gera
-> overshoot — numa curva OCV, overshoot criaria tensão fisicamente impossível. É o mesmo
-> algoritmo do `pchip` do MATLAB, então os dois projetos dão o mesmo resultado.
-
-### Sobre engenharia de software
-
-**Q: "Como você organizou o código?"**
-> Separação entre parâmetros e física. Todo bloco de parâmetro é um dataclass congelado
-> carregado de JSON; a física é função pura que recebe o veículo e o estado. A imutabilidade não
-> é estética: ela permite usar `dataclasses.replace` para gerar variantes do carro em varreduras
-> de setup sem risco de contaminar o objeto original — e tem um teste que verifica exatamente
-> isso. A telemetria sai como DataFrame do pandas e exporta para CSV e Parquet, então o
-> pós-processamento pode ser em Python, MATLAB ou Excel.
-
-**Q: "Este projeto está no GitHub?"** ← **prepare-se, você vai ouvir esta**
-> *(Situação atual: não está sob git. Resolva isso antes de aplicar.)*
-
----
-
-## 13. Limitações honestas e roteiro de desenvolvimento
-
-### 13.1 As limitações, em ordem de impacto no tempo de volta
+### 12.1 As limitações, em ordem de impacto no tempo de volta
 
 1. **Sem otimização de trajetória (racing line).** O piloto segue a linha central. Num autocross
    FSAE de 3,5 m de largura, cortar ápice vale facilmente 1–3 % do tempo. É a maior fonte de
@@ -1049,7 +867,7 @@ banco de 7 postes.
    virtual não é ótimo.
 9. **Performance:** ~8 s por volta transiente em Python puro.
 
-### 13.2 O caminho para 7 GDL acoplado — o que já existe e o que falta
+### 12.2 O caminho para 7 GDL acoplado — o que já existe e o que falta
 
 **Já existe** (é a boa notícia, e é o que responder se perguntarem):
 - Plant vertical completo de 7 GDL em `physics/vertical.py`, com RK4, testado (equilíbrio
@@ -1078,22 +896,25 @@ banco de 7 postes.
    vetorização/Numba obrigatória, não opcional.
 5. **Aeromap.** Só depois de (2), quando ride height dianteiro e traseiro forem estados.
 
-### 13.3 Próximos passos, priorizados por retorno para o seu objetivo
+### 12.3 Roadmap de desenvolvimento, priorizado por retorno de engenharia
 
 | Prioridade | Ação | Por quê |
 |---|---|---|
-| 🔴 1 | `git init` + repositório publicável | Vão te pedir o link |
-| 🔴 2 | Uma comparação real contra OptimumLap com o carro da equipe, preenchendo `references.json` | Converte "não validado" em correlação quantificada; libera a palavra-chave *correlation* no CV |
-| 🟠 3 | Corrigir B1 (`f_traction`) e B2 (energia bruta/líquida) | Correções de poucas linhas, removem inconsistências fáceis de detectar |
-| 🟠 4 | Criar um `car_config` com os parâmetros reais do seu carro FS | Poder dizer "simulei o meu carro" em vez de "um carro fictício" |
-| 🟡 5 | Comprimento de relaxação do pneu (EDO de 1ª ordem em Fy, uma linha de estado por eixo) | Barato e ataca diretamente a crítica de "transiente de mudança de direção" |
-| 🟡 6 | Ajustar B, C, E a dados TTC, se a equipe tiver acesso | Ganho grande de credibilidade por esforço baixo |
-| 🟢 7 | Otimização de trajetória (mínima curvatura) | Maior ganho de fidelidade, maior esforço |
-| 🟢 8 | Acoplamento vertical 7 GDL | Projeto grande; só depois de 1–7 |
+| ✅ | `git init` + repositório público | **Feito (2026-09-08)** |
+| 🔴 1 | Uma comparação real contra OptimumLap com o carro da equipe, preenchendo `references.json` | Converte "não validado" em correlação quantificada |
+| ✅ | B1 (`f_traction`), B2 (energia bruta/líquida), B4 (viés de −2,57 %) | **Feito (2026-09-08)** |
+| 🟠 2 | Criar um `car_config` com os parâmetros reais do carro da equipe | Resultados de um carro real em vez de um carro fictício |
+| 🟡 3 | Comprimento de relaxação do pneu (EDO de 1ª ordem em Fy, uma linha de estado por eixo) | Barato e ataca diretamente a crítica de "transiente de mudança de direção" |
+| 🟡 4 | Ajustar B, C, E a dados TTC, se a equipe tiver acesso | Ganho grande de credibilidade por esforço baixo |
+| 🟢 5 | Otimização de trajetória (mínima curvatura) | Maior ganho de fidelidade, maior esforço |
+| 🟢 6 | Acoplamento vertical 7 GDL | Projeto grande; só depois dos anteriores |
 
 ---
 
-## 14. Ficha de números para decorar
+## 13. Tabela de referência — números-chave
+
+> Valores medidos ANTES das correções de 2026-09-08 (ver nota no topo): hoje são
+> 48 testes + 1 pulado, transiente 32,492 s, energia QSS 0,219 kWh, viés de fechamento < 0,5 %.
 
 | Grandeza | Valor | Fonte |
 |---|---|---|
@@ -1122,5 +943,4 @@ banco de 7 postes.
 
 ---
 
-*Documento gerado a partir da leitura integral e execução do código em C:\Users\trora\OneDrive\FS\LapTimeSimu.
-Nenhum arquivo do projeto foi modificado.*
+*Análise a partir da leitura integral e execução do código-fonte.*
