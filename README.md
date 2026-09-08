@@ -346,7 +346,7 @@ ev_lap_sim/
   dashboard/    app.py (Dash / Plotly)
   run.py        CLI
 examples/       fictional example car + example tracks
-validation/     8 pytest files (44 tests)
+validation/     8 pytest files (49 tests)
 docs/           DOSSIE_TECNICO (deep technical analysis, PT-BR) ·
                 TEXTO_CV (CV wording, PT/FR/EN) · img/
 ```
