@@ -1,0 +1,10 @@
+{
+  "_comment": "FSAE skidpad: centerline radius ~9.125 m (inner circle Ø15.25 m + half of the 3 m lane). One full left-hand lap.",
+  "name": "Skidpad",
+  "closed": true,
+  "width": 3.0,
+  "ds": 0.25,
+  "segments": [
+    {"type": "corner", "radius": 9.125, "angle_deg": 360, "direction": "left"}
+  ]
+}

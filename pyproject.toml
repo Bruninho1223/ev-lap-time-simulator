@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ev-lap-sim"
+version = "0.1.0"
+description = "Lap time simulator para Formula SAE Eletrico (QSS + transiente 3-DOF + bateria + 7-post)"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "pandas>=2.0",
+    "pyarrow>=14.0",
+    "plotly>=5.18",
+    "dash>=2.14",
+    "openpyxl>=3.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4"]
+
+[tool.setuptools.packages.find]
+include = ["ev_lap_sim*"]

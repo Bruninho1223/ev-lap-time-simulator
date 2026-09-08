@@ -1,0 +1,10 @@
+# Normalize all text files to LF in the repository
+* text=auto eol=lf
+
+# Binary / generated assets
+*.png binary
+*.jpeg binary
+*.jpg binary
+*.parquet binary
+*.xlsx binary
+*.gpx text

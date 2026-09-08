@@ -1,0 +1,28 @@
+# --- Python ---
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# --- Virtual environments ---
+.venv/
+venv/
+env/
+.env
+
+# --- Generated simulator output (telemetry, HTML plots, sweeps) ---
+output/
+
+# --- Editor / OS / tooling ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.ipynb_checkpoints/
+.claude/
+
+# --- Loose phone-photo screenshots in the repo root ---
+WhatsApp Image*
+

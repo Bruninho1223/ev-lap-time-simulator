@@ -1,0 +1,89 @@
+{
+  "_comment": "FICTIONAL EXAMPLE of an FSAE electric car — plausible values, NOT real data from any team. SI units.",
+  "name": "FSE_Example",
+  "mass": 300.0,
+  "wheelbase": 1.55,
+  "track_front": 1.20,
+  "track_rear": 1.16,
+  "cg_height": 0.28,
+  "weight_dist_front": 0.47,
+  "izz": 120.0,
+  "ixx": 40.0,
+  "iyy": 110.0,
+  "unsprung_mass_front": 20.0,
+  "unsprung_mass_rear": 22.0,
+  "aero_balance_front": 0.45,
+  "brake_balance_front": 0.62,
+  "max_steer_deg": 25.0,
+  "suspension": {
+    "_comment": "MR = spring travel / wheel travel. ARB given as axle roll stiffness [Nm/rad].",
+    "spring_rate_front": 35000.0,
+    "spring_rate_rear": 40000.0,
+    "motion_ratio_front": 0.75,
+    "motion_ratio_rear": 0.75,
+    "arb_roll_stiffness_front": 8000.0,
+    "arb_roll_stiffness_rear": 4000.0,
+    "roll_center_height_front": 0.03,
+    "roll_center_height_rear": 0.06,
+    "zeta_roll": 0.7,
+    "tau_pitch": 0.08
+  },
+  "damper_front": {
+    "_comment": "4-region curve [N.s/m] measured AT THE DAMPER; bypass in m/s. EXAMPLE values.",
+    "c_ls_bump": 2500.0,
+    "c_hs_bump": 1200.0,
+    "c_ls_rebound": 3500.0,
+    "c_hs_rebound": 1600.0,
+    "bypass_bump": 0.05,
+    "bypass_rebound": 0.05
+  },
+  "damper_rear": {
+    "c_ls_bump": 2800.0,
+    "c_hs_bump": 1300.0,
+    "c_ls_rebound": 3900.0,
+    "c_hs_rebound": 1800.0,
+    "bypass_bump": 0.05,
+    "bypass_rebound": 0.05
+  },
+  "tire": {
+    "mu_lat_nom": 1.60,
+    "mu_long_nom": 1.50,
+    "load_sensitivity": 0.08,
+    "fz_ref": 750.0,
+    "rolling_resistance": 0.015,
+    "radius": 0.2286
+  },
+  "aero": {
+    "cla": 3.0,
+    "cda": 1.2
+  },
+  "powertrain": {
+    "_comment": "Single Emrax 228-style motor, fictional peak curve. 80 kW limit per Formula Student rules. drive_type: 'rwd' = single motor driving the rear axle (this car), 'fwd', or 'awd' = hub motor on every wheel. torque_curve_nm is always the TOTAL of all motors.",
+    "drive_type": "rwd",
+    "torque_curve_rpm": [0, 1000, 2000, 3000, 4000, 5000, 5500, 6000, 6500],
+    "torque_curve_nm": [220, 220, 220, 220, 215, 190, 170, 145, 120],
+    "gear_ratio": 3.8,
+    "drivetrain_efficiency": 0.90,
+    "power_limit_w": 80000.0,
+    "max_rpm": 6500,
+    "regen_torque_curve_rpm": [0, 500, 1500, 6500],
+    "regen_torque_curve_nm": [0, 0, 80, 80]
+  },
+  "brakes": {
+    "max_force": 6500.0
+  },
+  "battery": {
+    "_comment": "P45B 88s4p pack (22s x 4 segments). OCV-SOC curve transcribed from fsgmatlab_v2 (datasheet points, pchip interpolation). Project operating V_min is 2.8 V/cell; 2.5 V is the absolute BMS limit used for the power cutoff. r_cell and current limits are still example values.",
+    "n_series": 88,
+    "n_parallel": 4,
+    "capacity_cell_ah": 4.5,
+    "r_cell_ohm": 0.012,
+    "v_cell_min": 2.5,
+    "v_cell_max": 4.2,
+    "max_discharge_current": 360.0,
+    "max_charge_current": 45.0,
+    "soc_init": 1.0,
+    "ocv_soc": [0.0, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95, 1.0],
+    "ocv_v":   [2.50, 2.75, 2.92, 3.10, 3.20, 3.27, 3.30, 3.32, 3.33, 3.33, 3.33, 3.35, 3.40, 3.50, 3.65, 3.75, 3.87, 4.00, 4.10, 4.15]
+  }
+}

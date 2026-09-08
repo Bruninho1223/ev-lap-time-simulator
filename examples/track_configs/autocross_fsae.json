@@ -1,0 +1,29 @@
+{
+  "_comment": "EXAMPLE FSAE autocross-style track (~573 m), closed counter-clockwise circuit. Corner angles sum to +360 deg and straights are tuned so the map closes on itself.",
+  "name": "Autocross_Example",
+  "closed": true,
+  "width": 3.5,
+  "ds": 0.5,
+  "segments": [
+    {"type": "straight", "length": 80},
+    {"type": "corner", "radius": 20, "angle_deg": 90, "direction": "left"},
+    {"type": "straight", "length": 77},
+    {"type": "corner", "radius": 8, "angle_deg": 60, "direction": "right"},
+    {"type": "corner", "radius": 9, "angle_deg": 120, "direction": "left"},
+    {"type": "straight", "length": 45},
+    {"type": "corner", "radius": 30, "angle_deg": 45, "direction": "left"},
+    {"type": "straight", "length": 20},
+    {"type": "corner", "radius": 7, "angle_deg": 90, "direction": "right"},
+    {"type": "corner", "radius": 11, "angle_deg": 135, "direction": "left"},
+    {"type": "straight", "length": 20},
+    {"type": "corner", "radius": 12, "angle_deg": 90, "direction": "right"},
+    {"type": "corner", "radius": 12, "angle_deg": 90, "direction": "left"},
+    {"type": "straight", "length": 20},
+    {"type": "corner", "radius": 25, "angle_deg": 60, "direction": "left"},
+    {"type": "straight", "length": 25},
+    {"type": "corner", "radius": 6, "angle_deg": 120, "direction": "right"},
+    {"type": "corner", "radius": 10, "angle_deg": 150, "direction": "left"},
+    {"type": "straight", "length": 55},
+    {"type": "corner", "radius": 18, "angle_deg": 30, "direction": "left"}
+  ]
+}
