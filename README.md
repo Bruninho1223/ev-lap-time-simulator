@@ -9,7 +9,7 @@ braking, an equivalent-circuit battery whose state of charge feeds back into the
 available power), and a decoupled **7-DOF vertical model** that runs as a virtual
 7-post rig for damper work.
 
-The code is **verified against closed-form analytical solutions** (44 automated
+The code is **verified against closed-form analytical solutions** (48 automated
 tests, e.g. skidpad against `v = √(μgR)` within 1 %) and includes spatial-mesh
 and time-step convergence studies. It is **not** validated against test data —
 see [Limitations and next steps](#limitations-and-next-steps). The example car
@@ -21,7 +21,7 @@ with plausible numbers, not a real team's data.
 ![g-g diagram](docs/img/gg_diagram.png)
 
 *Example autocross lap (573 m, fictional car). Left: cornering-speed profile for
-both solvers — the transient lap is 5.9 % slower, which is the cost of dynamic
+both solvers — the transient lap is 6.0 % slower, which is the cost of dynamic
 load transfer plus load sensitivity plus the corner-transition phases. Right: the
 realised g-g scatter from the transient solver (grip usage, not a theoretical
 envelope).*
@@ -94,8 +94,8 @@ Why fixed-step RK4 and not an adaptive integrator: the driver inputs are
 step at every discontinuity for no physical gain, because the discontinuity is
 real, not numerical. Fixed step gives deterministic cost and robustness.
 
-The transient lap time is typically 3–8 % slower than the QSS (5.9 % on the
-example autocross, 7.3 % on the skidpad). That gap is the measurable cost of load
+The transient lap time is typically 3–8 % slower than the QSS (6.0 % on the
+example autocross, 7.4 % on the skidpad). That gap is the measurable cost of load
 transfer + load sensitivity + corner-transition phases.
 
 ### 3. Vertical 7-DOF model — decoupled, 7-post rig
@@ -222,18 +222,18 @@ Total variation `ds = 1.0 → 0.1 m`: **0.40 %**, monotone and clearly convergin
 
 | `dt` | Lap time [s] |
 |------|--------------|
-| 2.0 ms | 32.4661 |
-| 1.0 ms | 32.4664 |
-| 0.5 ms | 32.4656 |
+| 2.0 ms | 32.4922 |
+| 1.0 ms | 32.4920 |
+| 0.5 ms | 32.4911 |
 
-Variation on quadrupling the resolution: 0.8 ms (**0.0025 %**). The 1 ms step is
+Variation on quadrupling the resolution: 1.1 ms (**0.0034 %**). The 1 ms step is
 comfortably converged.
 
 ---
 
 ## Verification — what the test suite covers
 
-`python -m pytest validation -q` → **44 passed, 1 skipped** (~27 s). The skipped
+`python -m pytest validation -q` → **48 passed, 1 skipped** (~27 s). The skipped
 test is `test_external_references` (no active external reference — by design; see
 below).
 
@@ -251,10 +251,11 @@ synthetic car with no aero and no load sensitivity so a closed form exists):
 | `test_awd_launches_harder_than_rwd` | `a_x,max` RWD `= μ·0.55` | 5 % |
 
 **Physical invariants** (`validation/test_transient.py`): 4 corner loads sum to
-weight + downforce (< 2 %); lateral-transfer moment balance (< 10 %; the actual
-bias is −2.57 %, see below); correct transfer direction; roll < 3° and roll
-gradient in 0.3–2.0 °/g; transient within 0.95×–1.30× of QSS; centreline
-deviation < 1 m (actual 0.71 m); net energy = gross − regenerated.
+weight + downforce (< 2 %); lateral-transfer moment balance closes to < 0.5 %
+across the whole `a_y` range (regression lock for the audit fix — see below);
+correct transfer direction; roll < 3° and roll gradient in 0.3–2.0 °/g; transient
+within 0.95×–1.30× of QSS; centreline deviation < 1 m (actual 0.71 m); net energy
+= gross − regenerated.
 
 **Subsystems**: battery (OCV monotonicity, current/voltage limits, regen), track
 import (synthetic circle → `κ ≈ 1/R`, GPX/CSV round-trips), vertical model (static
@@ -318,11 +319,11 @@ $ python -m ev_lap_sim.run examples/car_configs/fse_example.json examples/track_
   Top speed     : 121.6 km/h
   Max lat accel : 2.17 g
   Max long accel: +0.89 / -2.50 g
-  Energy used   : 0.229 kWh
+  Energy used   : 0.219 kWh   (net, after regen)
 
 $ python -m ev_lap_sim.run examples/car_configs/fse_example.json examples/track_configs/autocross_fsae.json --model transient
 
-  Lap time      : 32.466 s   (+5.9 % vs QSS)
+  Lap time      : 32.492 s   (+6.0 % vs QSS)
   Top speed     : 112.1 km/h
   Max lat accel : 1.87 g
   Max long accel: +0.81 / -1.76 g
@@ -377,18 +378,43 @@ OptimumLap, fill `references.json`, set `"active": true`, and run
 team."* Every lap time here is for a made-up car. Creating a config with the real
 team parameters is about half a day of work.
 
-### Known model biases and gaps
-- **Lateral load-transfer moment closes with a systematic −2.57 % bias.** The
-  moment `dFz_f·t_f + dFz_r·t_r` should equal `m·a_y·h_cg`; it comes out 2.57 %
-  low across the whole `a_y` range. Cause: the model uses the *total* CG height
-  (0.28 m) as the sprung-mass moment arm, when the consistent value is the
-  *sprung*-mass CG height — 0.2884 m for this car. Effect: the model slightly
-  **underestimates** load transfer, making it marginally optimistic on grip. The
-  `< 10 %` test tolerance hides it. The clean fix is to derive a sprung-mass CG
-  height, but it shifts `_steady_state_roll`, `_derivatives` and every reference
-  lap time, so it is deferred to the vertical-model refactor (below), where the
-  per-corner `Fz` would come from real tyre deflection and the approximation
-  disappears on its own.
+### Audit history — issues found by self-review and fixed
+A line-by-line audit of the physics (written up in
+[`docs/DOSSIE_TECNICO_LapTimeSimu.md`](docs/DOSSIE_TECNICO_LapTimeSimu.md))
+surfaced three defects, all since fixed:
+
+- **Lateral load-transfer moment balance biased by −2.57 %.** The moment
+  `dFz_f·t_f + dFz_r·t_r` was closing 2.57 % below `m·a_y·h_cg`, and the error was
+  *constant* across the whole `a_y` range — the signature of a wrong lever arm,
+  not a dynamics error. Traced to the roll moment using the **combined** CG height
+  as the sprung-mass moment arm instead of the **sprung-mass** CG height. Fixed by
+  deriving `Vehicle.sprung_cg_height` from the mass split
+  (`mass·h_cg = m_sprung·h_sprung + m_unsprung·h_unsprung`, unsprung CG at wheel
+  centre) — 0.2884 m vs 0.28 m for the example car. The decomposition now closes
+  to floating-point (`test_lateral_transfer_moment_closure`, tolerance 0.5 %,
+  checked across four `a_y` values as a regression lock). Effect on the example
+  autocross: transient lap 32.466 → 32.492 s; QSS unchanged.
+- **Traction telemetry channel wrong for FWD/AWD.** The transient solver logged
+  the rear-axle force as `f_traction` regardless of `drive_type`, so a front- or
+  all-wheel-drive car showed zero traction (and zero motor torque) while pulling
+  full power. Lap time was never affected — telemetry only — but the dashboard
+  powertrain plots were meaningless for those layouts. Now logs the total
+  driven-tyre force.
+- **QSS energy reported gross, transient reported net.** `LapResult.energy_kwh`
+  from the QSS solver did not subtract regenerated energy, so it was not
+  comparable with the transient figure or with an endurance energy budget. Both
+  solvers now report **net** energy (gross traction − regen); the QSS example
+  drops from 0.229 to 0.219 kWh.
+
+One item was reviewed and **kept as a deliberate choice**, with a comment in the
+code: the geometric/unsprung load-transfer terms use `a_y ≈ v_x·r` while the roll
+moment uses the full `a_y = v̇y + v_x·r`. Using the full `a_y` everywhere would
+create an algebraic loop (tyre forces → `v̇y` → loads → tyre forces) needing an
+implicit solve at each RK4 stage; `v_x·r` breaks it, the two agree in steady
+state, and the dominant elastic transfer still tracks the accurate `a_y` through
+the roll state.
+
+### Known model gaps
 - **No theoretical g-g envelope generator.** The friction ellipse is applied
   point-by-point; the dashboard "g-g diagram" is a scatter of *realised*
   acceleration (grip usage), not a pre-computed g-g-v surface like OptimumLap /
@@ -413,9 +439,11 @@ team parameters is about half a day of work.
 - **Performance**: ~8 s per transient lap in pure Python — fine for sweeps of
   dozens of setups, would need vectorisation / Numba for thousands.
 
-A fuller analysis of every model, assumption and known bug is in
+A fuller analysis of every model and assumption is in
 [`docs/DOSSIE_TECNICO_LapTimeSimu.md`](docs/DOSSIE_TECNICO_LapTimeSimu.md)
-(Portuguese).
+(Portuguese). Note that document predates the fixes listed under *Audit history*
+above — it is the analysis that found them, so it still describes the pre-fix
+numbers.
 
 ---
 

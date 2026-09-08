@@ -7,7 +7,17 @@
 
 > **Regra deste documento:** tudo aqui foi verificado no código ou medido rodando o código.
 > Onde algo é ambíguo, está escrito "AMBÍGUO". Onde há bug ou inconsistência física, está
-> marcado com ⚠️. Nada foi inventado. Nenhum arquivo seu foi modificado.
+> marcado com ⚠️. Nada foi inventado.
+
+> **NOTA (2026-09-08) — este dossiê precede correções.** Depois desta análise, três itens
+> aqui apontados foram corrigidos no código: **B4** (viés de −2,57% no fechamento do momento
+> de transferência de carga lateral — agora fecha exatamente, via `Vehicle.sprung_cg_height`
+> derivada; autocross transiente 32,466 → 32,492 s), **B1** (canal `f_traction` fixo no eixo
+> traseiro — agora soma os eixos motrizes) e **B2** (energia do QSS bruta vs. líquida — agora
+> ambos reportam líquida; QSS 0,229 → 0,219 kWh). O **B5** foi revisto e mantido como escolha
+> deliberada, com comentário no código. Os números medidos abaixo são os de ANTES das
+> correções — a física de fundo e as demais observações continuam válidas. Ver a seção
+> "Audit history" do `README.md`.
 
 ---
 

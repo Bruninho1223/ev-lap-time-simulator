@@ -13,7 +13,7 @@ Requirements: **Python 3.11+** (tested on 3.12) on Windows, Linux or Mac.
 pip install -r requirements.txt
 ```
 
-Quick check that everything works (should end with `44 passed, 1 skipped` —
+Quick check that everything works (should end with `48 passed, 1 skipped` —
 the one skip is the external-reference test, which has no active reference yet):
 
 ```
