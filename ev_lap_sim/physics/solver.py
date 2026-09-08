@@ -47,14 +47,28 @@ from .load_transfer import (
 _VX_MIN = 3.0  # m/s — below this the slip angles degenerate
 
 
+def _roll_moment_arm(vehicle: Vehicle) -> float:
+    """Moment arm of the sprung-mass lateral force about the roll axis [m].
+
+    Uses the SPRUNG-mass CG height (derived, see Vehicle.sprung_cg_height), not
+    the combined cg_height. With sprung_cg_height the elastic + geometric +
+    unsprung decomposition closes the lateral load-transfer moment balance
+    exactly; using the combined cg_height left a systematic ~2.6% under-predict
+    (found by audit, see validation/test_transient.py::test_lateral_transfer_*).
+    """
+    susp = vehicle.suspension
+    return vehicle.sprung_cg_height - susp.roll_axis_height_at_cg(
+        vehicle.weight_dist_front
+    )
+
+
 def _steady_state_roll(vehicle: Vehicle, ay: float) -> float:
     """Steady-state roll angle [rad] for a given ay."""
     susp = vehicle.suspension
     k_phi = susp.roll_stiffness_front(vehicle.track_front) + susp.roll_stiffness_rear(
         vehicle.track_rear
     )
-    h_arm = vehicle.cg_height - susp.roll_axis_height_at_cg(vehicle.weight_dist_front)
-    return vehicle.sprung_mass * ay * h_arm / k_phi
+    return vehicle.sprung_mass * ay * _roll_moment_arm(vehicle) / k_phi
 
 
 def _corner_speed_limit_axle_aware(
@@ -132,7 +146,14 @@ def _vehicle_forces(
     vx = max(vx, _VX_MIN)
     out = _Forces(delta=delta)
 
-    # ay estimate for the geometric/unsprung terms (steady state)
+    # ay estimate for the geometric/unsprung load-transfer terms.
+    # Deliberately the centripetal term only (vx·r), NOT the full chassis
+    # ay = vy_dot + vx·r: vy_dot depends on the tire forces, which depend on
+    # the corner loads, which depend on ay — an algebraic loop. vx·r breaks it
+    # without an implicit solve per RK4 stage. In steady state the two agree;
+    # in fast transitions the geometric/unsprung parts lag slightly, while the
+    # dominant elastic part still tracks the accurate ay through the roll state
+    # phi (whose derivative in _derivatives DOES use the full chassis ay).
     ay_est = vx * r
     out.ay_est = ay_est
     loads = corner_loads(vehicle, vx, ay_est, phi, phi_dot, dfz_long)
@@ -218,12 +239,15 @@ def _derivatives(
     r_dot = (a * fy_f_body - b * forces.fy_r) / vehicle.izz
 
     # --- roll (1 DOF): moment from the chassis lateral acceleration ---
+    # Full chassis ay here (vy_dot is already known at this point), unlike the
+    # geometric/unsprung load-transfer terms in _vehicle_forces which use vx·r
+    # to avoid an algebraic loop.
     ay_chassis = vy_dot + r * vx
     k_f = susp.roll_stiffness_front(vehicle.track_front)
     k_r = susp.roll_stiffness_rear(vehicle.track_rear)
     k_phi = k_f + k_r
     c_phi = sum(roll_damping_split(vehicle, k_f, k_r))
-    h_arm = vehicle.cg_height - susp.roll_axis_height_at_cg(vehicle.weight_dist_front)
+    h_arm = _roll_moment_arm(vehicle)
     m_s = vehicle.sprung_mass
     phi_dd = (m_s * ay_chassis * h_arm - k_phi * phi - c_phi * phi_dot) / vehicle.ixx
 
@@ -277,12 +301,7 @@ def simulate_lap_transient(
     v0 = interp_wrap(0.0, v_target_grid)
     k0 = interp_wrap(0.0, kappa_grid)
     ay0 = v0 * v0 * k0
-    susp = vehicle.suspension
-    k_phi = susp.roll_stiffness_front(vehicle.track_front) + susp.roll_stiffness_rear(
-        vehicle.track_rear
-    )
-    h_arm = vehicle.cg_height - susp.roll_axis_height_at_cg(vehicle.weight_dist_front)
-    phi0 = vehicle.sprung_mass * ay0 * h_arm / k_phi
+    phi0 = _steady_state_roll(vehicle, ay0)
     y = np.array([0.0, 0.0, 0.0, v0, 0.0, v0 * k0, phi0, 0.0, 0.0])
 
     max_steer = np.deg2rad(vehicle.max_steer_deg)
@@ -399,7 +418,10 @@ def simulate_lap_transient(
                 t, y[0], n, epsi, vx, vy, r_yaw, np.rad2deg(delta),
                 np.rad2deg(phi), ax_val, ay_val,
                 loads.fz_fl, loads.fz_fr, loads.fz_rl, loads.fz_rr,
-                max(forces1.fx_r, 0.0), max(-(forces1.fx_f + forces1.fx_r), 0.0),
+                # traction = total driven-tire force (fx_f for FWD, fx_r for RWD,
+                # both for AWD); was fx_r only, which logged 0 for FWD/AWD.
+                max(forces1.fx_f + forces1.fx_r, 0.0),
+                max(-(forces1.fx_f + forces1.fx_r), 0.0),
                 forces1.p_elec / 1000.0, energy_j / 3.6e6,
                 np.rad2deg(forces1.alpha_f), np.rad2deg(forces1.alpha_r),
                 kappa_here,

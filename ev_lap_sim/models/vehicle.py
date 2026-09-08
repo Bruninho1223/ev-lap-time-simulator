@@ -62,6 +62,26 @@ class Vehicle:
         return self.mass - (self.unsprung_mass_front or 0.0) - (self.unsprung_mass_rear or 0.0)
 
     @property
+    def sprung_cg_height(self) -> float:
+        """CG height of the SPRUNG mass alone [m].
+
+        Derived from the parameters, not a free input: the total roll moment
+        m·g·cg_height must equal the sum of the sprung and unsprung
+        contributions,
+
+            mass·cg_height = sprung_mass·h_sprung + m_unsprung·h_unsprung
+
+        with the unsprung CG at wheel-centre height (= tire radius), matching
+        the unsprung term in load_transfer.lateral_transfer_per_axle. Using the
+        combined cg_height as the sprung-mass moment arm under-predicts lateral
+        load transfer, because the sprung mass sits slightly higher than the
+        combined CG whenever the unsprung mass is lower (the usual case).
+        """
+        h_u = self.tire.radius
+        m_u = (self.unsprung_mass_front or 0.0) + (self.unsprung_mass_rear or 0.0)
+        return (self.mass * self.cg_height - m_u * h_u) / self.sprung_mass
+
+    @property
     def dist_cg_front_axle(self) -> float:
         """Distance from the CG to the front axle, a [m]."""
         return self.wheelbase * (1.0 - self.weight_dist_front)

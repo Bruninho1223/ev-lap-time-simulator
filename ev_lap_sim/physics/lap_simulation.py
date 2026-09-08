@@ -48,7 +48,7 @@ class LapResult:
             f"min: {df['v'].min() * 3.6:.1f} km/h\n"
             f"Max lat accel:  {df['ay'].abs().max() / G:.2f} g | "
             f"long: +{df['ax'].max() / G:.2f} / {df['ax'].min() / G:.2f} g\n"
-            f"Energy used: {self.energy_kwh:.3f} kWh"
+            f"Energy used (net of regen): {self.energy_kwh:.3f} kWh"
         )
         if "soc" in df.columns:
             e_regen = float((df["p_regen_kw"] * df["t"].diff().fillna(0.0)).sum() / 3600.0)
@@ -241,6 +241,12 @@ def simulate_lap(vehicle: Vehicle, track: Track) -> LapResult:
         from .battery_sim import battery_postprocess
 
         telemetry = battery_postprocess(telemetry, vehicle)
+        # Report NET battery energy (gross traction − regenerated), consistent
+        # with the transient solver and with an endurance energy budget. Without
+        # a battery there is no regen, so gross == net and this is skipped.
+        p_net = p_elec - telemetry["p_regen_kw"].to_numpy() * 1000.0
+        energy_j = float(np.sum(p_net * dt))
+        telemetry["energy_kwh"] = np.cumsum(p_net * dt) / 3.6e6
 
     lap_time = float(np.sum(dt))
     return LapResult(
