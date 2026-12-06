@@ -53,8 +53,8 @@
     "fz_ref": 750.0,
     "rolling_resistance": 0.015,
     "radius": 0.2032,
-    "vertical_stiffness": 100000.0,
-    "_comment": "Hoosier LC0 16x7.5-10 AV/AR. Raio = 0,2032 m (CAD). Rigidez vertical ESTIMADA (~100 N/mm a ~12 psi)."
+    "vertical_stiffness": 87900.0,
+    "_comment": "Hoosier LC0 16x7.5-10 AV/AR. Raio 0,2032 m (CAD). Rigidez vertical 87.9 N/mm deduzida dos ride rates do Antoine (AV 22,5 / AR 17,1 N/mm com wheel rate 30,3 / 21,2 N/mm): AV 87.4, AR 88.4."
   },
   "aero": {
     "_comment": "cla/cda so sao usados se o bloco aeromap for removido. Com aeromap, SCz/SCx/balanco variam com a velocidade.",
