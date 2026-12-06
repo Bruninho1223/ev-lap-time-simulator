@@ -13,7 +13,8 @@ Usage:
 Supported parameters (names -> modified field):
     mass, cla, cda, aero_balance_front, brake_balance_front, gear_ratio,
     weight_dist_front, cg_height, arb_front, arb_rear, spring_front,
-    spring_rear, mu_lat, power_limit_kw
+    spring_rear, mu_lat, power_limit_kw,
+    ride_height_front, ride_height_rear  [mm, static; needs an aeromap car JSON]
 
 Note: suspension parameters (arb_*, spring_*) only affect the TRANSIENT
 model — the point-mass QSS ignores them.
@@ -70,6 +71,13 @@ def _set_param(vehicle: Vehicle, name: str, value: float) -> Vehicle:
         return r(vehicle, tire=r(vehicle.tire, mu_lat_nom=value))
     if name == "power_limit_kw":
         return r(vehicle, powertrain=r(vehicle.powertrain, power_limit_w=value * 1000.0))
+    if name in ("ride_height_front", "ride_height_rear"):
+        if vehicle.aero.aeromap is None:
+            raise ValueError("ride_height_* needs a car JSON with an aeromap in the aero block")
+        am = vehicle.aero.aeromap.with_static_heights(
+            h_front=value if name == "ride_height_front" else None,
+            h_rear=value if name == "ride_height_rear" else None)
+        return r(vehicle, aero=r(vehicle.aero, aeromap=am))
     raise ValueError(f"unknown parameter: {name}")
 
 

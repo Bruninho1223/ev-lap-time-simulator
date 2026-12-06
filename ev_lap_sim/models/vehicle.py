@@ -130,7 +130,8 @@ class Vehicle:
             return 1.0
         w = self.mass * G
         df = self.aero.downforce(v)
-        front = (w * self.weight_dist_front + df * self.aero_balance_front) / (w + df)
+        ab = self.aero.balance(v, self.aero_balance_front)
+        front = (w * self.weight_dist_front + df * ab) / (w + df)
         return front if drive == "fwd" else 1.0 - front
 
     def max_traction_force(self, v: float) -> float:
@@ -173,7 +174,7 @@ class Vehicle:
             name=data["name"],
             mass=data["mass"],
             tire=TireParams(**clean(data["tire"])),
-            aero=AeroParams(**clean(data["aero"])),
+            aero=_build_aero(data, Path(path).parent),
             powertrain=PowertrainParams(
                 torque_curve_rpm=tuple(pt["torque_curve_rpm"]),
                 torque_curve_nm=tuple(pt["torque_curve_nm"]),
@@ -228,3 +229,29 @@ class Vehicle:
                 if "damper_rear" in data else None
             ),
         )
+
+
+def _build_aero(data: dict, base_dir: Path) -> AeroParams:
+    """Constant cla/cda, or a CFD aeromap when the "aero" block has an "aeromap" entry.
+
+    The aeromap needs each axle's vertical stiffness: 2 x (wheel rate in series with
+    the tire vertical stiffness), taken from the "suspension" and "tire" blocks.
+    """
+    block = {k: val for k, val in data["aero"].items() if not k.startswith("_")}
+    amap_cfg = block.pop("aeromap", None)
+    aero = AeroParams(**block)
+    if amap_cfg is None:
+        return aero
+    from .aeromap import AeroMapModel
+
+    kt = data["tire"].get("vertical_stiffness", 100000.0)
+    susp = data.get("suspension", {})
+
+    def k_axle(spring: float, mr: float) -> float:
+        kw = spring * mr * mr
+        return 2.0 / (1.0 / kw + 1.0 / kt)
+
+    kf = k_axle(susp["spring_rate_front"], susp["motion_ratio_front"])
+    kr = k_axle(susp["spring_rate_rear"], susp["motion_ratio_rear"])
+    amap = AeroMapModel.from_config(amap_cfg, base_dir, kf, kr, aero.rho)
+    return AeroParams(cla=aero.cla, cda=aero.cda, rho=aero.rho, aeromap=amap)

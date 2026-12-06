@@ -49,7 +49,7 @@ def axle_static_loads(vehicle: Vehicle, v: float, dfz_long: float) -> tuple[floa
     dfz_long > 0 means load moved TO THE REAR AXLE (acceleration).
     """
     df = vehicle.aero.downforce(v)
-    ab = vehicle.aero_balance_front
+    ab = vehicle.aero.balance(v, vehicle.aero_balance_front)
     fz_f = vehicle.mass * G * vehicle.weight_dist_front + df * ab - dfz_long
     fz_r = vehicle.mass * G * (1.0 - vehicle.weight_dist_front) + df * (1.0 - ab) + dfz_long
     return max(fz_f, 0.0), max(fz_r, 0.0)
