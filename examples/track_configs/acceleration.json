@@ -1,0 +1,10 @@
+{
+  "_comment": "FS acceleration: 75 m straight, standing start (open track).",
+  "name": "Acceleration",
+  "closed": false,
+  "width": 3.0,
+  "ds": 0.25,
+  "segments": [
+    {"type": "straight", "length": 75.0}
+  ]
+}
