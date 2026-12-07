@@ -69,7 +69,7 @@
     }
   },
   "powertrain": {
-    "_comment": "Single Emrax 228-style motor, fictional peak curve. 80 kW limit per Formula Student rules. drive_type: 'rwd' = single motor driving the rear axle (this car), 'fwd', or 'awd' = hub motor on every wheel. torque_curve_nm is always the TOTAL of all motors.",
+    "_comment": "Curva real do motor (OptimumLap da equipe, 07/12/2026): 130 N.m ate 5000 rpm. drivetrain_efficiency = 0.88 (motor+inversor, a avaliar) x 0.95 (transmissao, hipotese). power_limit_w e eletrico: P_motor/0.88. gear_ratio 3.8 = valor de exemplo, a confirmar. Regen = exemplo.",
     "drive_type": "rwd",
     "torque_curve_rpm": [
       0,
@@ -83,18 +83,18 @@
       6500
     ],
     "torque_curve_nm": [
-      220,
-      220,
-      220,
-      220,
-      215,
-      190,
-      170,
-      145,
-      120
+      130,
+      130,
+      130,
+      130,
+      130,
+      130,
+      125,
+      100,
+      90
     ],
     "gear_ratio": 3.8,
-    "drivetrain_efficiency": 0.9,
+    "drivetrain_efficiency": 0.836,
     "power_limit_w": 80000.0,
     "max_rpm": 6500,
     "regen_torque_curve_rpm": [
