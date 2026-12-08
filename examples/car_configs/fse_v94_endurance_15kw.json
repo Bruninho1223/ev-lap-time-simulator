@@ -71,7 +71,7 @@
     }
   },
   "powertrain": {
-    "_comment": "Curva real do motor (OptimumLap da equipe, 07/12/2026): 130 N.m ate 5000 rpm. drivetrain_efficiency = 0.88 (motor+inversor, a avaliar) x 0.95 (transmissao, hipotese). power_limit_w e eletrico: P_motor/0.88. gear_ratio 3.8 = valor de exemplo, a confirmar. Regen = exemplo. ENDURANCE: motor limitado a 15 kW.",
+    "_comment": "Mapa de ENDURANCE (OptimumLap da equipe): 130 N.m ate 5000 rpm, motor limitado a 15 kW (limite eletrico 15/0.88 kW). Relacao final 4.0. Eficiencia 0.88 motor+inversor (a avaliar) x 0.95 transmissao (hipotese). Regen = exemplo.",
     "drive_type": "rwd",
     "torque_curve_rpm": [
       0,
@@ -95,7 +95,7 @@
       100,
       90
     ],
-    "gear_ratio": 3.8,
+    "gear_ratio": 4.0,
     "drivetrain_efficiency": 0.836,
     "power_limit_w": 17045.5,
     "max_rpm": 6500,

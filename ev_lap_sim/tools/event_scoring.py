@@ -18,7 +18,7 @@ Default ratios = median classified team at FSG 2026 (manual EV results, formulas
   endurance    ~1673 / 1325.67 s = 1.262  (rank ~17 of 35 with a time)
   efficiency   EF 11.04e6 / 8.73e6 = 1.266 (rank 15)
 
-Constraints: static ground clearance >= 30 mm (T2.2.1) and aero balance at 20 m/s
+Constraints: static ground clearance >= 30 mm (T2.2.1) and aero balance at 15 m/s (mean endurance speed)
 no further forward than the baseline + bal_window (high-speed oversteer) and no further back than the static front weight fraction - 5 points.
 """
 from __future__ import annotations
@@ -106,6 +106,7 @@ def main() -> None:
                    help="T_ref/T_winner for accel,skidpad,autocross,endurance and EF ratio")
     p.add_argument("--bal-window", type=float, default=4.0,
                    help="max forward shift [%%] of the aero balance @20 m/s vs the baseline; lower bound = static front weight - 5")
+    p.add_argument("--bal-speed", type=float, default=15.0, help="speed [m/s] of the balance check (15, 20 or 25)")
     p.add_argument("--out", default="output/event_scoring")
     a = p.parse_args()
 
@@ -128,7 +129,8 @@ def main() -> None:
             t0 = time.perf_counter()
             row = run_setup(full, endu, tr, hF0, hR0, a.spring_scale, n_laps)
             row["legal_clearance"] = bool(row["z_min_static"] >= MIN_STATIC_MM - 1e-9)
-            row["legal_balance"] = bool(100.0 * full.weight_dist_front - 5.0 <= row["bal@20"] <= base["bal@20"] + a.bal_window)
+            bk = f"bal@{a.bal_speed:.0f}"
+            row["legal_balance"] = bool(100.0 * full.weight_dist_front - 5.0 <= row[bk] <= base[bk] + a.bal_window)
             row["legal"] = row["legal_clearance"] and row["legal_balance"]
             add_points(row, tmin, efmin)
             rows.append(row)
