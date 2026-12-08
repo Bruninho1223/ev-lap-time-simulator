@@ -65,7 +65,9 @@
       "coef_file": "../aero/aeromap_fse_v94.json",
       "h_front_static": 35.0,
       "h_rear_static": 35.0,
-      "h_min": 15.0
+      "h_min": 15.0,
+      "h_lo": 21,
+      "extrapolation": "clamp"
     }
   },
   "powertrain": {

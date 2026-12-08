@@ -42,6 +42,7 @@ class AeroMapModel:
     h_lo: float = 28.0              # simulated range [mm]
     h_hi: float = 42.0
     h_min: float = 15.0             # minimum floor height (bump stop) [mm]
+    extrapolation: str = "linear"   # outside [h_lo, h_hi]: "linear" (gradient) or "clamp" (hold value)
     v_max: float = 45.0             # table range [m/s]
     _table: tuple = field(default=(), compare=False, repr=False)
 
@@ -80,7 +81,10 @@ class AeroMapModel:
             z = c[0] + c[1] * x + c[2] * y + c[3] * x * x + c[4] * y * y + c[5] * x * y
             gx = c[1] + 2 * c[3] * x + c[5] * y
             gy = c[2] + 2 * c[4] * y + c[5] * x
-            out.append(z + gx * (hF - cF) + gy * (hR - cR))
+            if self.extrapolation == "clamp":
+                out.append(z)
+            else:
+                out.append(z + gx * (hF - cF) + gy * (hR - cR))
         return out[0], out[1], out[2]
 
     def equilibrium(self, v: float, it: int = 200, tol: float = 1e-4):
