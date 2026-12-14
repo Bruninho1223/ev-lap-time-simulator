@@ -7,7 +7,7 @@ Run from the project root:
 and open http://127.0.0.1:8050 in a browser.
 
 Two laps (A cyan, B magenta) can be simulated with independent car/track/
-model and compared: speed, delta time, G-G, track map and powertrain/battery
+model and compared: speed, delta time, steering, slip angle, G-G, track map and powertrain/battery
 channels. Style: dark background + neon palette.
 """
 
@@ -190,6 +190,71 @@ def make_steering_fig(results: dict[str, LapResult]) -> go.Figure:
     return fig
 
 
+def make_slip_fig(results: dict[str, LapResult]) -> go.Figure:
+    """Front/rear slip angles (transient model only).
+
+    Row 1: axle slip angle vs distance (front solid, rear dotted) with the
+           tyre's peak-Fy slip angle as a reference band.
+    Row 2 left: balance |alpha_f| - |alpha_r| (positive = understeer).
+    Row 2 right: lateral force coefficient Fy/Fz per axle vs slip angle
+           (the "used" part of the tyre curve).
+    """
+    with_slip = {k: r for k, r in results.items() if "alpha_f_deg" in r.telemetry.columns}
+    if not with_slip:
+        return _empty_fig("slip angle needs the Transient 3-DOF model")
+    fig = make_subplots(
+        rows=2, cols=2, vertical_spacing=0.12, horizontal_spacing=0.08,
+        specs=[[{"colspan": 2}, None], [{}, {}]],
+        subplot_titles=(
+            "slip angle × distance [deg] (front solid, rear dotted)",
+            "balance |α_f| − |α_r| [deg] (+ = understeer)",
+            "Fy/Fz × slip angle (front ●, rear ✕)",
+        ),
+    )
+    peaks = set()
+    for key, res in with_slip.items():
+        df = res.telemetry
+        c = COLOR[key]
+        fig.add_trace(go.Scatter(x=df["s"], y=df["alpha_f_deg"], name=f"{key} front",
+                                 line=dict(color=c, width=1.3)), row=1, col=1)
+        fig.add_trace(go.Scatter(x=df["s"], y=df["alpha_r_deg"], name=f"{key} rear",
+                                 line=dict(color=c, width=1.3, dash="dot")), row=1, col=1)
+        fig.add_trace(go.Scatter(x=df["s"], y=df["slip_balance_deg"], name=f"{key} balance",
+                                 line=dict(color=c, width=1.1), showlegend=False),
+                      row=2, col=1)
+        if "mu_y_f" in df.columns:
+            fig.add_trace(go.Scatter(x=df["alpha_f_deg"], y=df["mu_y_f"], mode="markers",
+                                     name=f"{key} front Fy/Fz", showlegend=False,
+                                     marker=dict(color=c, size=3, opacity=0.5)),
+                          row=2, col=2)
+            fig.add_trace(go.Scatter(x=df["alpha_r_deg"], y=df["mu_y_r"], mode="markers",
+                                     name=f"{key} rear Fy/Fz", showlegend=False,
+                                     marker=dict(color=c, size=4, opacity=0.5,
+                                                 symbol="x-thin", line=dict(color=c, width=1))),
+                          row=2, col=2)
+        if "alpha_peak_deg" in df.columns:
+            peaks.add(round(float(df["alpha_peak_deg"].iloc[0]), 2))
+    for pk in sorted(peaks):
+        for sign in (1, -1):
+            fig.add_hline(y=sign * pk, line=dict(color=NEON_Y, width=1, dash="dash"),
+                          row=1, col=1)
+            fig.add_vline(x=sign * pk, line=dict(color=NEON_Y, width=1, dash="dash"),
+                          row=2, col=2)
+    title = "SLIP ANGLE (transient model"
+    if peaks:
+        title += " | yellow = tyre peak-Fy slip ±" + ", ".join(f"{p:.1f}°" for p in sorted(peaks))
+    title += ")"
+    fig.update_layout(**LAYOUT_BASE, title=title, height=620)
+    fig.update_layout(margin=dict(l=50, r=20, t=90, b=40))  # room for title + subtitles
+    fig.update_xaxes(gridcolor=GRID, zerolinecolor=GRID)
+    fig.update_yaxes(gridcolor=GRID, zerolinecolor=GRID)
+    fig.update_xaxes(title_text="distance [m]", row=1, col=1)
+    fig.update_xaxes(title_text="distance [m]", matches="x", row=2, col=1)
+    fig.update_xaxes(title_text="slip angle [deg]", row=2, col=2)
+    fig.update_yaxes(title_text="Fy/Fz [-]", row=2, col=2)
+    return fig
+
+
 def make_powertrain_fig(results: dict[str, LapResult]) -> go.Figure:
     if not results:
         return _empty_fig()
@@ -321,6 +386,7 @@ def create_app():
                     html.Div(dcc.Graph(id="fig-speed"), style={**graph_style, "gridColumn": "1 / span 2"}),
                     html.Div(dcc.Graph(id="fig-delta"), style={**graph_style, "gridColumn": "1 / span 2"}),
                     html.Div(dcc.Graph(id="fig-steering"), style={**graph_style, "gridColumn": "1 / span 2"}),
+                    html.Div(dcc.Graph(id="fig-slip"), style={**graph_style, "gridColumn": "1 / span 2"}),
                     html.Div(dcc.Graph(id="fig-gg"), style=graph_style),
                     html.Div(dcc.Graph(id="fig-map"), style=graph_style),
                     html.Div(dcc.Graph(id="fig-powertrain"), style=graph_style),
@@ -332,7 +398,7 @@ def create_app():
 
     outputs = [
         Output("fig-speed", "figure"), Output("fig-delta", "figure"),
-        Output("fig-steering", "figure"),
+        Output("fig-steering", "figure"), Output("fig-slip", "figure"),
         Output("fig-gg", "figure"), Output("fig-map", "figure"),
         Output("fig-powertrain", "figure"), Output("fig-battery", "figure"),
         Output("lap-A", "children"), Output("lap-B", "children"),
@@ -341,7 +407,7 @@ def create_app():
     def _all_figs():
         return (
             make_speed_fig(results), make_delta_fig(results),
-            make_steering_fig(results), make_gg_fig(results),
+            make_steering_fig(results), make_slip_fig(results), make_gg_fig(results),
             make_map_fig(results), make_powertrain_fig(results),
             make_battery_fig(results),
             lap_card_text(results.get("A")), lap_card_text(results.get("B")),

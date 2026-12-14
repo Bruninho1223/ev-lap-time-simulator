@@ -60,6 +60,23 @@ Open http://127.0.0.1:8050. Workflow:
 2. Optional: run **LAP B** (magenta) with another setup/track/model.
 3. With both A and B run, the **delta time** chart compares them.
 
+Main sections: speed, delta time, steering, **slip angle**, G-G, track map,
+powertrain and battery.
+
+The **SLIP ANGLE** section needs the *Transient 3-DOF* model (the QSS point
+mass has no slip angle). It shows:
+
+- front (solid) and rear (dotted) axle slip angle vs distance, with the tyre's
+  peak-Fy slip angle (`tan(π/2C)/B` from the Pacejka B, C factors) as yellow
+  dashed lines: past them the axle is on the falling side of the tyre curve;
+- the balance `|α_f| − |α_r|` (positive = understeer, negative = oversteer);
+- Fy/Fz of each axle vs its slip angle, i.e. which part of the tyre curve the
+  lap actually uses (the spread below the curve is the friction-ellipse
+  reduction under braking/traction).
+
+Slip angles are per axle (bicycle model): left and right tyres of an axle
+share the same angle; their loads and forces differ.
+
 To let the team access it from your PC over the local network:
 
 ```
