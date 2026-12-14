@@ -429,6 +429,7 @@ def simulate_lap_transient(
                 pack_voltage_now if batt is not None else np.nan,
                 batt_current_now if batt is not None else np.nan,
                 p_regen_now / 1000.0 if batt is not None else np.nan,
+                forces1.fy_f, forces1.fy_r,
             ])
 
         if y[0] >= length:
@@ -449,6 +450,7 @@ def simulate_lap_transient(
         "f_traction", "f_brake", "p_elec_kw", "energy_kwh",
         "alpha_f_deg", "alpha_r_deg", "curvature",
         "soc", "pack_voltage", "batt_current", "p_regen_kw",
+        "fy_f", "fy_r",
     ]
     df = pd.DataFrame(rec, columns=cols)
     if batt is None:
@@ -466,6 +468,11 @@ def simulate_lap_transient(
         0.0,
     )
     df["fz_total"] = df[["fz_fl", "fz_fr", "fz_rl", "fz_rr"]].sum(axis=1)
+    # slip-angle diagnostics (dashboard "SLIP ANGLE" section)
+    df["alpha_peak_deg"] = np.rad2deg(vehicle.tire.alpha_peak)
+    df["slip_balance_deg"] = df["alpha_f_deg"].abs() - df["alpha_r_deg"].abs()
+    df["mu_y_f"] = -df["fy_f"] / (df["fz_fl"] + df["fz_fr"]).clip(lower=1.0)
+    df["mu_y_r"] = -df["fy_r"] / (df["fz_rl"] + df["fz_rr"]).clip(lower=1.0)
     # x-y position on track (centerline + lateral deviation n)
     xc, yc = track.xy()
     heading = np.concatenate(([0.0], np.cumsum(track.curvature[:-1] * np.diff(track.s))))
