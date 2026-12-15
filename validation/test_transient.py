@@ -1,4 +1,4 @@
-"""Tests for the 3-DOF transient model (Phase 2)."""
+"""Tests for the 4-DOF transient model (bicycle + roll, Phase 2)."""
 
 from pathlib import Path
 

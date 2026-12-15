@@ -30,7 +30,7 @@ Always run from the **project root folder** (the one containing `ev_lap_sim/`).
 # fast point-mass model (QSS) — ~1 s
 python -m ev_lap_sim.run examples/car_configs/fse_example.json examples/track_configs/autocross_fsae.json
 
-# transient 3-DOF model (ChassisSim-style) — ~10-15 s
+# transient 4-DOF model (bicycle + roll) — ~10-15 s
 python -m ev_lap_sim.run examples/car_configs/fse_example.json examples/track_configs/autocross_fsae.json --model transient
 
 # GPS-imported track
@@ -63,7 +63,7 @@ Open http://127.0.0.1:8050. Workflow:
 Main sections: speed, delta time, steering, **slip angle**, G-G, track map,
 powertrain and battery.
 
-The **SLIP ANGLE** section needs the *Transient 3-DOF* model (the QSS point
+The **SLIP ANGLE** section needs the *Transient 4-DOF* model (the QSS point
 mass has no slip angle). It shows:
 
 - front (solid) and rear (dotted) axle slip angle vs distance, with the tyre's
