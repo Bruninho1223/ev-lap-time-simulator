@@ -1,4 +1,4 @@
-"""Transient 3-DOF solver (simplified ChassisSim-style) — Phase 2.
+"""Transient 4-DOF solver (bicycle + roll, ChassisSim-inspired) — Phase 2.
 
 Bicycle model with 3 chassis degrees of freedom (longitudinal, lateral,
 yaw) + 1 roll DOF, integrated in the TIME domain in curvilinear Frenet
@@ -274,7 +274,7 @@ def simulate_lap_transient(
     dt: float = 0.001,
     max_time: float = 300.0,
 ) -> LapResult:
-    """Simulates a flying lap with the transient 3-DOF model."""
+    """Simulates a flying lap with the transient 4-DOF model."""
     if not vehicle.has_phase2_params():
         raise ValueError(
             "Car config is missing the transient-model parameters "
