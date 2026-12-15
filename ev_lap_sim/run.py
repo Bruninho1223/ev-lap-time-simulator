@@ -26,7 +26,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--model", choices=["qss", "transient"], default="qss",
-        help="qss = point mass (fast) | transient = 3-DOF bicycle (ChassisSim-style)",
+        help="qss = point mass (fast) | transient = 4-DOF (bicycle + roll)",
     )
     parser.add_argument("--out", default="output", help="telemetry output folder")
     parser.add_argument("--no-export", action="store_true", help="skip file export")

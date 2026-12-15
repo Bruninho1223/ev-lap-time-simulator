@@ -201,7 +201,7 @@ def make_slip_fig(results: dict[str, LapResult]) -> go.Figure:
     """
     with_slip = {k: r for k, r in results.items() if "alpha_f_deg" in r.telemetry.columns}
     if not with_slip:
-        return _empty_fig("slip angle needs the Transient 3-DOF model")
+        return _empty_fig("slip angle needs the Transient 4-DOF model")
     fig = make_subplots(
         rows=2, cols=2, vertical_spacing=0.12, horizontal_spacing=0.08,
         specs=[[{"colspan": 2}, None], [{}, {}]],
@@ -349,7 +349,7 @@ def create_app():
                 dcc.RadioItems(
                     id=f"model-{key}",
                     options=[{"label": " QSS point mass (fast)", "value": "qss"},
-                             {"label": " Transient 3-DOF (ChassisSim-style)", "value": "transient"}],
+                             {"label": " Transient 4-DOF (bicycle + roll)", "value": "transient"}],
                     value="qss",
                     style={"marginTop": "6px", "color": FG},
                     labelStyle={"display": "block", "color": FG,
